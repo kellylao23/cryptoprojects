@@ -127,7 +127,9 @@ class SiFT_MTP:
             self._close_and_raise('Invalid message length in message header')
 
         sequence = int.from_bytes(parsed_msg_hdr['sqn'], byteorder='big')
-        if sequence <= self.receive_sequence:
+        # Match the reference SiFT v0.7 MTP implementation: each peer must
+        # send exactly the next sequence number, starting at 1.
+        if sequence != self.receive_sequence + 1:
             self._close_and_raise('Invalid message sequence number')
 
         try:

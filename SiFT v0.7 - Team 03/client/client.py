@@ -1,6 +1,6 @@
 #python3
 
-import sys, os, socket, cmd, getpass
+import sys, os, socket, cmd, getpass, shlex
 from Crypto.Hash import SHA256
 from siftprotocols.siftmtp import SiFT_MTP, SiFT_MTP_Error
 from siftprotocols.siftinit import SiFT_INIT, SiFT_INIT_Error
@@ -19,6 +19,26 @@ class SiFTShell(cmd.Cmd):
     intro = 'Client shell for the SiFT protocol. Type help or ? to list commands.\n'
     prompt = '(sift) '
     file = None
+
+    def _single_argument(self, command, arg, allow_directory_suffix=False):
+        """Return one shell argument, or print a short usage message."""
+        try:
+            # posix=False preserves backslashes in Windows local paths.
+            arguments = shlex.split(arg, posix=False)
+        except ValueError as e:
+            print('Local_Error: ' + str(e))
+            return None
+        if len(arguments) != 1:
+            print('Usage: ' + command + ' <name>')
+            return None
+        value = arguments[0]
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in ('"', "'"):
+            value = value[1:-1]
+        # ls marks directories with '/', but the server accepts only the
+        # directory name itself for cd/del.
+        if allow_directory_suffix:
+            value = value.rstrip('/')
+        return value
 
     # ----- commands -----
     def do_pwd(self, arg):
@@ -59,9 +79,11 @@ class SiFTShell(cmd.Cmd):
     def do_cd(self, arg):
         'Change the current working directory on the server: cd <dirname>'
 
+        dirname = self._single_argument('cd', arg, allow_directory_suffix=True)
+        if dirname is None: return
         cmd_req_struct = {}
         cmd_req_struct['command'] = cmdp.cmd_chd
-        cmd_req_struct['param_1'] = arg.split(' ')[0]
+        cmd_req_struct['param_1'] = dirname
         try:
             cmd_res_struct = cmdp.send_command(cmd_req_struct)
         except SiFT_CMD_Error as e:
@@ -73,9 +95,11 @@ class SiFTShell(cmd.Cmd):
     def do_mkd(self, arg):
         'Create a new directory in the current working directory on the server: mkd <dirname>'
 
+        dirname = self._single_argument('mkd', arg)
+        if dirname is None: return
         cmd_req_struct = {}
         cmd_req_struct['command'] = cmdp.cmd_mkd
-        cmd_req_struct['param_1'] = arg.split(' ')[0]
+        cmd_req_struct['param_1'] = dirname
         try:
             cmd_res_struct = cmdp.send_command(cmd_req_struct)
         except SiFT_CMD_Error as e:
@@ -87,9 +111,11 @@ class SiFTShell(cmd.Cmd):
     def do_del(self, arg):
         'Delete the given file or (empty) directory on the server: del <filename> or del <dirname>'
 
+        filename = self._single_argument('del', arg, allow_directory_suffix=True)
+        if filename is None: return
         cmd_req_struct = {}
         cmd_req_struct['command'] = cmdp.cmd_del
-        cmd_req_struct['param_1'] = arg.split(' ')[0]
+        cmd_req_struct['param_1'] = filename
         try:
             cmd_res_struct = cmdp.send_command(cmd_req_struct)
         except SiFT_CMD_Error as e:
@@ -101,7 +127,8 @@ class SiFTShell(cmd.Cmd):
     def do_upl(self, arg):
         'Upload the given file to the server: upl <filename>'
 
-        filepath = arg.split(' ')[0]
+        filepath = self._single_argument('upl', arg)
+        if filepath is None: return
         if (not os.path.exists(filepath)) or (not os.path.isfile(filepath)):
             print('Local_Error: ' + filepath + ' does not exist or it is not a file')
             return
@@ -145,9 +172,11 @@ class SiFTShell(cmd.Cmd):
     def do_dnl(self, arg):
         'Download the given file from the server: dnl <filename>'
 
+        filename = self._single_argument('dnl', arg)
+        if filename is None: return
         cmd_req_struct = {}
         cmd_req_struct['command'] = cmdp.cmd_dnl
-        cmd_req_struct['param_1'] = arg.split(' ')[0]
+        cmd_req_struct['param_1'] = filename
         try:
             cmd_res_struct = cmdp.send_command(cmd_req_struct)
         except SiFT_CMD_Error as e:
