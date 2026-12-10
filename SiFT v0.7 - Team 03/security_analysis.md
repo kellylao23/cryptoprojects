@@ -79,10 +79,13 @@ Once the user has accepted the correct fingerprint, the MITM attacks we tried al
 - **Fresh key per session:** the client's ephemeral key and both IDs are new each time, and S_ID
   enters K through the HKDF salt, so the server also contributes randomness. Even a client that
   accidentally reused its key pair would get a new K. ✅
-- **Replay inside the session:** MTP sequence numbers work as in v0.6 (strictly increasing, part
-  of the GCM nonce and the authenticated header). Whether sqn restarts at the key switch is
-  ambiguous (NOTES.md, question 1), but neither reading is a security problem, because the key
-  changes at the same point, so no (key, nonce) pair repeats.
+- **Replay inside the session:** MTP sequence numbers are part of the GCM nonce and authenticated
+  header. The specification requires each received number to be greater than the last, while our
+  client enforces the stricter rule that it must be exactly the next number. Our implementation
+  keeps numbering continuous across the key switch (init uses 1–2 and login starts at 3), matching
+  the provided SiFT v0.7 reference server. The spec's wording about restarting at the key switch
+  remains ambiguous (NOTES.md, question 1); neither reading repeats a (key, nonce) pair because the
+  key changes at that point.
 
 ### 3.4 Integrity of the handshake (key confirmation)
 
@@ -204,7 +207,7 @@ would address both.
 | Replay of handshake messages | ✅ C_ID in signature, fresh S_ID in KDF |
 | Fresh key per session | ✅ |
 | Forward secrecy | ❌ only ~64-bit protection (offline S_ID search) once S_SK leaks |
-| Use of standard primitives | ⚠️ HKDF, HPKE, ECDSA used correctly; confirmation uses `H(m \| K)` instead of HMAC; no key separation |
+| Use of standard primitives | ⚠️ HKDF, HPKE, ECDSA used correctly; confirmation uses `H(m | K)` instead of HMAC; no key separation |
 
 **Overall:** the protocol is secure against the network attacker of the course as long as the
 user checks the fingerprint and S_SK is never compromised. We found no practical attack. Its main

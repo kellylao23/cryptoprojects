@@ -38,7 +38,10 @@ allowed more than one reading, so we chose one and kept it as a single constant 
 `siftinit.py`:
 
 1. Sequence numbers across the key switch: "login sqn = `00 01`" against "restarts at the
-   beginning of the session".
+   beginning of the session". Our client keeps numbering continuous (init uses 1–2, then login
+   uses 3) and now requires exactly the next sequence number on receive, matching the provided
+   SiFT v0.7 reference server. The specification itself only requires received sequence numbers
+   to increase, so implementations following the text literally could accept gaps.
 2. Signature encoding (fixed 64-byte raw `r | s` or variable-length DER), which determines how
    res_0 is parsed.
 3. HKDF salt: "16-byte salt consisting of the SHA256 hash", while SHA-256 gives 32 bytes.
