@@ -65,10 +65,10 @@ encrypts differently each connection.
 
 | # | Type | Content |
 |---|------|---------|
-| req_0 | `04 00` | `DER(C_PK) | C_ID` (only the zero key, effectively cleartext) |
-| res_0 | `04 10` | `HPKE_to_C_PK[ C_ID | DER(S_PK) | ECDSA_sig(C_ID | S_PK) | S_ID ]` |
-| req_1 | `04 01` | `HPKE_to_S_PK[ SHA-256(req_0 | K) ]` |
-| res_1 | `04 11` | `HPKE_to_C_PK[ SHA-256(res_0 | K) ]` |
+| req_0 | `04 00` | `DER(C_PK) \| C_ID` (only the zero key, effectively cleartext) |
+| res_0 | `04 10` | `HPKE_to_C_PK[ C_ID \| DER(S_PK) \| ECDSA_sig(C_ID \| S_PK) \| S_ID ]` |
+| req_1 | `04 01` | `HPKE_to_S_PK[ SHA-256(req_0 \| K) ]` |
+| res_1 | `04 11` | `HPKE_to_C_PK[ SHA-256(res_0 \| K) ]` |
 
 - `K = HKDF-SHA256(ECDH(C_SK, S_PK), salt = SHA-256(C_ID | S_ID), "sift session key")`
 - User checks `SHA-256(S_PK)` fingerprint, as in ours
@@ -82,7 +82,7 @@ encrypts differently each connection.
 | Key agreement | ephemeral–ephemeral X25519 | **ephemeral–static** ECDH P-256 |
 | Server randomness in K | server_random + server ephemeral key | only S_ID (in the salt) |
 | Forward secrecy | yes | **no** (spec admits it) |
-| Signature covers | whole transcript | `C_ID | S_PK` only |
+| Signature covers | whole transcript | `C_ID \| S_PK` only |
 | Handshake confidentiality | none (not needed) | HPKE |
 | Key confirmation | implicit (login MAC) | explicit hashes |
 

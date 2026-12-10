@@ -204,7 +204,7 @@ would address both.
 | Replay of handshake messages | ✅ C_ID in signature, fresh S_ID in KDF |
 | Fresh key per session | ✅ |
 | Forward secrecy | ❌ only ~64-bit protection (offline S_ID search) once S_SK leaks |
-| Use of standard primitives | ⚠️ HKDF, HPKE, ECDSA used correctly; confirmation uses `H(m | K)` instead of HMAC; no key separation |
+| Use of standard primitives | ⚠️ HKDF, HPKE, ECDSA used correctly; confirmation uses `H(m \| K)` instead of HMAC; no key separation |
 
 **Overall:** the protocol is secure against the network attacker of the course as long as the
 user checks the fingerprint and S_SK is never compromised. We found no practical attack. Its main
