@@ -110,8 +110,6 @@ uniformly random, into an AES key. The salt from both IDs and the context string
 
 - The "16-byte salt consisting of the SHA256 hash" cannot be implemented literally (SHA-256 is
   32 bytes). Either reading is secure; it only matters for interoperability.
-- The context does not include the transcript or the two public keys, as TLS 1.3 does. Here that
-  is compensated by the explicit confirmation hashes.
 
 ## 4. Weaknesses
 
